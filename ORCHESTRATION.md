@@ -23,8 +23,9 @@
 Copy-Item .env.agents.example .env.agents
 notepad .env.agents
 
-# ۲) container-use رو نصب کن + ایمیج toolbox رو بساز + پروژه هدف رو وایر کن
-.\scripts\setup-container-use.ps1 -ProjectPath "<path-to-your-project>"
+# ۲) container-use رو نصب کن + ایمیج toolbox رو (از GHCR) pull کن + پروژه هدف رو وایر کن
+.\scripts\setup-container-use.ps1 -ProjectPath "<path-to-your-project>" -Pull
+# یا بدون -Pull تا لوکال build بشه (نیاز به Docker Desktop روشن)
 
 # ۳) در هر شلی که Claude Code/MCP رو ازش اجرا می‌کنی (قبل از باز کردن Claude Code):
 . .\scripts\load-env.ps1
@@ -62,6 +63,12 @@ main
 
 اگه چند ایجنت **موازی** روی یک تسک رقابت کنن (نه زنجیره‌ای)، همه از `main` شروع می‌شن؛ من به‌عنوان Verifier با `container-use diff` هرکدوم رو چک می‌کنم و فقط بهترین رو `merge` می‌کنم.
 
+## Build خودکار روی GitHub Actions
+
+چون Docker Desktop همیشه لوکال روشن نیست، build واقعی ایمیج رو سپردیم به CI: [.github/workflows/build-image.yml](.github/workflows/build-image.yml) با هر push به `docker/**` ایمیج رو می‌سازه و به `ghcr.io/sahebi/agent-cli-toolbox` push می‌کنه (هم تگ `latest` هم تگ SHA کامیت). با `docker pull ghcr.io/sahebi/agent-cli-toolbox:latest` یا فلگ `-Pull` روی `setup-container-use.ps1` می‌تونی بدون build لوکال ازش استفاده کنی.
+
+نکته: بار اول که این workflow پوش/اجرا بشه، پکیج ساخته‌شده روی GHCR ممکنه پیش‌فرض **private** باشه حتی اگه خود ریپو public باشه — برای اینکه `docker pull` بدون لاگین کار کنه، باید یک بار دستی از GitHub → پروفایل → Packages → agent-cli-toolbox → Package settings → visibility رو Public کنی.
+
 ## چیزهایی که باید موقع تست دستی چک کنی
 
 چون این پیاده‌سازی بدون اجرای واقعی داکر انجام شد، این موارد **تایید نشده‌ست** و اولین جایی‌ان که باید نگاه کنی اگه چیزی کار نکرد:
@@ -71,12 +78,14 @@ main
 3. **رفتار `container-use config secret set` وقتی مقدار env var خالیه**: اسکریپت فقط کلیدهای غیرخالی `.env.agents` رو ثبت می‌کنه؛ ولی رفتار خود container-use اگه بعداً یک secret ثبت‌شده در لحظه اجرا خالی باشه رو تست نکردم.
 4. **سخت‌گیری امنیتی (read-only rootfs، cap-drop، محدودیت CPU/RAM)**: مستندات config که خوندم (`base-image`, `setup-command`, `install-command`, `env`, `secret`, `agent`) هیچ فیلدی برای این‌ها نشون نداد. یعنی سطح امنیتی سخت‌گیرانه‌ی compose.yml قبلی (در agent-sandbox) فعلاً این‌جا **تکرار نشده** — قبل از دادن تسک‌های حساس/untrusted بهش، این رو با `container-use config --help` چک کن و اگه معادلی نبود، برگردیم به مدل compose قدیمی برای اون سناریوها.
 5. **نصب Kiro CLI داخل ایمیج**: نصب‌کننده‌اش نیاز به لاگین دستی (device-code) داره؛ بعد از بالا اومدن اولین environment، با `container-use terminal <env-id>` وارد شو و `kiro-cli login` رو دستی بزن.
-6. **نام دقیق پکیج‌های npm**: `@openai/codex`، `@anthropic-ai/claude-code`، `@github/copilot` رو از نتایج جست‌وجوی رسمی npm تایید کردم؛ ولی build واقعی ایمیج (`docker build`) هنوز اجرا نشده — ممکنه یکی از نسخه‌ها یا نصب‌ها روی Debian bookworm به مشکل بخوره.
+6. **نام دقیق پکیج‌های npm**: `@openai/codex`، `@anthropic-ai/claude-code`، `@github/copilot` رو از نتایج جست‌وجوی رسمی npm تایید کردم؛ ولی build واقعی روی Debian bookworm تازه به GitHub Actions سپرده شده — بعد از اولین push، تب Actions ریپو رو چک کن ببین build سبز شده یا نه.
+7. **رفتار `-Pull` وقتی پکیج GHCR هنوز public نشده**: اگه بار اول build/push هنوز visibility رو public نکرده باشی، `docker pull` بدون `docker login ghcr.io` با خطای authentication شکست می‌خوره — طبق بخش بالا (Build خودکار روی GitHub Actions) درستش کن.
 
 ## فایل‌های این پروژه تا الان
 
 - [PROVIDERS.md](PROVIDERS.md) — چک‌لیست ثبت‌نام Providerها
 - [.env.agents.example](.env.agents.example) — قالب کلیدها
 - [docker/agent-toolbox.Dockerfile](docker/agent-toolbox.Dockerfile) — ایمیج ترکیبی همه CLIها
-- [scripts/setup-container-use.ps1](scripts/setup-container-use.ps1) — نصب + build + wire-up یک پروژه هدف
+- [.github/workflows/build-image.yml](.github/workflows/build-image.yml) — build و push خودکار به GHCR
+- [scripts/setup-container-use.ps1](scripts/setup-container-use.ps1) — نصب + build/pull + wire-up یک پروژه هدف
 - [scripts/load-env.ps1](scripts/load-env.ps1) — لود `.env.agents` به شل فعلی

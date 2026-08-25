@@ -5,16 +5,22 @@ param(
 
     [string]$ImageTag = 'agent-cli-toolbox:latest',
     [switch]$SkipBuild,
-    [switch]$SkipMcp
+    [switch]$SkipMcp,
+    [switch]$Pull,
+    [string]$RemoteImage = 'ghcr.io/sahebi/agent-cli-toolbox:latest'
 )
 
 # Wires up container-use (https://container-use.com) for one target project:
-#   1. builds/refreshes the shared multi-agent toolbox image
+#   1. builds (or pulls, with -Pull) the shared multi-agent toolbox image
 #   2. points that project's container-use config at the image
 #   3. registers every API key present in .env.agents as a container-use secret
 #   4. registers container-use as an MCP server for Claude Code in that project
 #
-# Not run/tested yet - verify each step manually (see ORCHESTRATION.md "چیزهایی که باید تست کنی").
+# -Pull skips the local docker build entirely and pulls the image GitHub
+# Actions already built and pushed to GHCR (see .github/workflows/build-image.yml)
+# - useful when Docker Desktop is running but you don't want to build 8 CLIs locally.
+#
+# Not run/tested yet - verify each step manually (see ORCHESTRATION.md).
 
 $ErrorActionPreference = 'Stop'
 $RepoRoot = Split-Path -Parent $PSScriptRoot
@@ -73,7 +79,13 @@ $ProjectPath = (Resolve-Path -LiteralPath $ProjectPath).Path
 
 Install-ContainerUseIfMissing
 
-if (-not $SkipBuild) {
+if ($Pull) {
+    Write-Host "Pulling pre-built image $RemoteImage ..."
+    & docker pull $RemoteImage
+    if ($LASTEXITCODE -ne 0) { throw 'docker pull failed.' }
+    $ImageTag = $RemoteImage
+}
+elseif (-not $SkipBuild) {
     Write-Host "Building toolbox image $ImageTag ..."
     & docker build -t $ImageTag -f $DockerfilePath $DockerContext
     if ($LASTEXITCODE -ne 0) { throw 'docker build failed.' }

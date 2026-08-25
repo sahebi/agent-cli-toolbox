@@ -8,6 +8,7 @@
 <p align="center">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-7C3AED.svg"></a>
   <img alt="Docker required" src="https://img.shields.io/badge/requires-Docker-4F46E5.svg">
+  <a href="https://github.com/sahebi/agent-cli-toolbox/actions/workflows/build-image.yml"><img alt="Build and publish toolbox image" src="https://github.com/sahebi/agent-cli-toolbox/actions/workflows/build-image.yml/badge.svg"></a>
 </p>
 
 > Run popular AI coding agents side by side in one reproducible, isolated Docker environment — and orchestrate them across projects.
@@ -100,14 +101,30 @@ Full provider sign-up checklist and which free tiers to use: [PROVIDERS.md](PROV
    # or: claude, gemini, opencode, kilo, copilot, aider, kiro-cli
    ```
 
+### Skip the local build - pull the pre-built image
+
+GitHub Actions builds this image on every push to `docker/` and publishes it to GitHub Container Registry (see [.github/workflows/build-image.yml](.github/workflows/build-image.yml)). If you don't want to build all 8 CLIs locally (or Docker Desktop just isn't running), pull it instead:
+
+```powershell
+docker pull ghcr.io/sahebi/agent-cli-toolbox:latest
+docker run --rm -it `
+  --env-file "<path-to-LLM-Agent>\.env.agents" `
+  -v "${PWD}:/workspace" `
+  ghcr.io/sahebi/agent-cli-toolbox:latest
+```
+
+Or wire it straight into Orchestration Mode with `-Pull` (see below) instead of building.
+
 ### Orchestration Mode (multiple agents, git-native handoff)
 
 For letting several agents collaborate on the same project — one working from where another left off, reviewed and merged by a "commander" — see **[ORCHESTRATION.md](ORCHESTRATION.md)**. Short version:
 
 ```powershell
-.\scripts\setup-container-use.ps1 -ProjectPath "<path-to-your-project>"
+.\scripts\setup-container-use.ps1 -ProjectPath "<path-to-your-project>" -Pull
 . .\scripts\load-env.ps1
 ```
+
+(Drop `-Pull` to build the image locally instead of pulling it from GHCR.)
 
 ### Pinning tool versions
 
@@ -162,6 +179,9 @@ docker start -ai agent-toolbox
 
 ```text
 .
+├── .github/
+│   └── workflows/
+│       └── build-image.yml       # Builds + publishes the image to GHCR
 ├── assets/
 │   └── logo.svg                  # Project logo
 ├── docker/
@@ -260,14 +280,30 @@ codex
 # یا: claude, gemini, opencode, kilo, copilot, aider, kiro-cli
 ```
 
+### رد شدن از build محلی - pull کردن ایمیج آماده
+
+GitHub Actions با هر push به `docker/` این ایمیج رو می‌سازه و توی GitHub Container Registry منتشر می‌کنه ([.github/workflows/build-image.yml](.github/workflows/build-image.yml)). اگه نمی‌خوای ۸ تا CLI رو لوکال بسازی (یا Docker Desktop بالا نیست)، مستقیم pull کن:
+
+```powershell
+docker pull ghcr.io/sahebi/agent-cli-toolbox:latest
+docker run --rm -it `
+  --env-file "<path-to-LLM-Agent>\.env.agents" `
+  -v "${PWD}:/workspace" `
+  ghcr.io/sahebi/agent-cli-toolbox:latest
+```
+
+یا با فلگ `-Pull` مستقیم توی حالت ارکستراسیون وصلش کن (پایین‌تر).
+
 ### حالت ارکستراسیون (چند ایجنت، handoff مبتنی بر git)
 
 برای اینکه چند ایجنت روی یک پروژه با هم کار کنن — یکی از جایی که دیگری ول کرده ادامه بده، و یک «فرمانده» ریویو/merge کنه — به **[ORCHESTRATION.md](ORCHESTRATION.md)** نگاه کن. خلاصه:
 
 ```powershell
-.\scripts\setup-container-use.ps1 -ProjectPath "<path-to-your-project>"
+.\scripts\setup-container-use.ps1 -ProjectPath "<path-to-your-project>" -Pull
 . .\scripts\load-env.ps1
 ```
+
+(فلگ `-Pull` رو حذف کن اگه می‌خوای به‌جای pull از GHCR، لوکال build بشه.)
 
 ### تعیین نسخهٔ ابزارها
 
@@ -322,6 +358,9 @@ docker start -ai agent-toolbox
 
 ```text
 .
+├── .github/
+│   └── workflows/
+│       └── build-image.yml       # build و انتشار خودکار ایمیج روی GHCR
 ├── assets/
 │   └── logo.svg                  # لوگوی پروژه
 ├── docker/
