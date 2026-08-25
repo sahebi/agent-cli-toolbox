@@ -1,0 +1,18 @@
+# Secrets — never commit real credentials
+.env
+.env.agents
+*.env.local
+
+# OS cruft
+.DS_Store
+Thumbs.db
+
+# Editors
+.vscode/
+.idea/
+
+# Logs
+*.log
+
+# container-use local state (created when run inside this repo directly)
+.container-use/
