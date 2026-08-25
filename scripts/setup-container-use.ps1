@@ -14,7 +14,7 @@ param(
 #   3. registers every API key present in .env.agents as a container-use secret
 #   4. registers container-use as an MCP server for Claude Code in that project
 #
-# Not run/tested yet — verify each step manually (see ORCHESTRATION.md "چیزهایی که باید تست کنی").
+# Not run/tested yet - verify each step manually (see ORCHESTRATION.md "چیزهایی که باید تست کنی").
 
 $ErrorActionPreference = 'Stop'
 $RepoRoot = Split-Path -Parent $PSScriptRoot
@@ -48,7 +48,7 @@ function Install-ContainerUseIfMissing {
 function Read-EnvAgents {
     $result = @{}
     if (-not (Test-Path -LiteralPath $EnvFile)) {
-        Write-Warning "$EnvFile not found — copy .env.agents.example to .env.agents and fill in keys first. Continuing with zero secrets."
+        Write-Warning "$EnvFile not found - copy .env.agents.example to .env.agents and fill in keys first. Continuing with zero secrets."
         return $result
     }
     foreach ($line in Get-Content -LiteralPath $EnvFile) {
@@ -85,7 +85,7 @@ else {
 Push-Location $ProjectPath
 try {
     if (-not (Test-Path -LiteralPath (Join-Path $ProjectPath '.git'))) {
-        Write-Host "No .git found in $ProjectPath — running git init (container-use requires a git repo)."
+        Write-Host "No .git found in $ProjectPath - running git init (container-use requires a git repo)."
         & git init
     }
 
@@ -95,12 +95,12 @@ try {
 
     $secrets = Read-EnvAgents
     if ($secrets.Count -eq 0) {
-        Write-Warning 'No non-empty keys found in .env.agents — no secrets registered. Agents will only be able to use providers that need no key (e.g. local Ollama).'
+        Write-Warning 'No non-empty keys found in .env.agents - no secrets registered. Agents will only be able to use providers that need no key (e.g. local Ollama).'
     }
     foreach ($name in $secrets.Keys) {
         Write-Host "Registering secret $name (env://$name) ..."
         & container-use config secret set $name "env://$name"
-        if ($LASTEXITCODE -ne 0) { Write-Warning "Failed to register secret $name — continuing." }
+        if ($LASTEXITCODE -ne 0) { Write-Warning "Failed to register secret $name - continuing." }
     }
 
     if (-not $SkipMcp) {
@@ -109,7 +109,7 @@ try {
             & claude mcp add container-use -- container-use stdio
         }
         else {
-            Write-Warning "'claude' CLI not found — skipping MCP registration. Run manually: claude mcp add container-use -- container-use stdio"
+            Write-Warning "'claude' CLI not found - skipping MCP registration. Run manually: claude mcp add container-use -- container-use stdio"
         }
     }
 }
@@ -118,6 +118,6 @@ finally {
 }
 
 Write-Host ''
-Write-Host "Done. Remember: container-use resolves env://NAME secrets from THIS shell's actual environment variables at the moment an environment starts — .env.agents alone is not enough."
+Write-Host "Done. Remember: container-use resolves env://NAME secrets from THIS shell's actual environment variables at the moment an environment starts - .env.agents alone is not enough."
 Write-Host "Run scripts/load-env.ps1 first (or export the keys yourself) in every shell session where Claude Code / container-use will run."
 Write-Host "Next: cd $ProjectPath, open Claude Code there, and give it a task. See ORCHESTRATION.md for the command cheat-sheet and the manual test checklist."

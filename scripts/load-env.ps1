@@ -6,11 +6,11 @@ param(
 # Exports every KEY=VALUE line in .env.agents as a real environment variable
 # in THIS PowerShell session. container-use's `env://NAME` secret references
 # read from the process environment of whoever starts an environment/MCP
-# server — a .env file sitting on disk is not enough, dot-source this first:
+# server - a .env file sitting on disk is not enough, dot-source this first:
 #
 #   . .\scripts\load-env.ps1
 #
-# (must be dot-sourced with a leading ". " — running it normally would set
+# (must be dot-sourced with a leading ". " - running it normally would set
 # the variables in a child process that exits immediately, and nothing
 # would persist in your shell.)
 
